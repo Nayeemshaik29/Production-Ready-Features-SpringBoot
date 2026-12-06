@@ -1,5 +1,7 @@
 # Production-Ready Features in Spring Boot 🏭
 
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Production-Ready Spring Boot banner"/></p>
+
 > A hands-on Spring Boot project showing what separates a demo from a **production-ready service**: auditing, global error handling, API docs, monitoring, logging and typed HTTP clients.
 
 ![Java](https://img.shields.io/badge/Java-22-orange?logo=openjdk)
