@@ -1,84 +1,47 @@
-Description
-This is a demo project demonstrating Spring Boot integration with various features aimed at production readiness.
+# Production-Ready Features in Spring Boot 🏭
 
-Technologies Used
-Java 22
+> A hands-on Spring Boot project showing what separates a demo from a **production-ready service**: auditing, global error handling, API docs, monitoring, logging and typed HTTP clients.
 
-Maven 4.0.0
+![Java](https://img.shields.io/badge/Java-22-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.1-6DB33F?logo=springboot)
+![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-C71A36?logo=apachemaven&logoColor=white)
 
-Spring Boot 3.3.1
+## ✅ Features covered
 
-Spring Boot Starter Data JPA
+| Feature | Where |
+|---|---|
+| **Layered CRUD** (controller, service, repository, DTO via ModelMapper) | `controllers/`, `services/`, `repositories/`, `dto/` |
+| **Global exception handling** with a uniform `ApiResponse` / `ApiError` envelope | `advice/` |
+| **JPA auditing** (`createdBy`, `createdAt`, ...) through `AuditorAware` | `auth/AuditorAwareImpl`, `entities/AuditableEntity` |
+| **Entity history** with Hibernate Envers revisions | `controllers/AuditController` |
+| **Actuator** health and metrics endpoints | `spring-boot-starter-actuator` |
+| **OpenAPI / Swagger UI** documentation | springdoc-openapi |
+| **Structured logging** with Logback profiles | `logback-spring.xml` |
+| **Declarative HTTP client** to an external service | `clients/EmployeeClient` |
 
-Spring Boot Starter Web
+## 🏗️ Request flow
 
-Spring Boot Actuator
+```mermaid
+flowchart LR
+    C["Client"] --> CT["PostController"]
+    CT --> S["PostService"]
+    S --> R["PostRepository<br/>Spring Data JPA"]
+    R --- DB[("MySQL<br/>+ Envers audit tables")]
+    S --> EC["EmployeeClient<br/>RestClient"]
+    CT -. errors .-> GH["GlobalExceptionHandler<br/>ApiResponse / ApiError"]
+    A["Actuator + Swagger UI"] -.-> CT
+```
 
-Spring Boot DevTools
+## 🚀 Run
 
-MySQL Connector/J
+```bash
+# configure MySQL credentials in src/main/resources/application.properties
+./mvnw spring-boot:run
+```
 
-Lombok (optional)
+Swagger UI: `http://localhost:8080/swagger-ui.html` · Health: `http://localhost:8080/actuator/health`
 
-Spring Boot Starter Test
+---
 
-ModelMapper 3.2.0
-
-Hibernate Envers 6.5.2.Final
-
-Springdoc OpenAPI 2.2.0
-
-Prerequisites
-JDK 22 or later
-
-Maven 3.6.0 or later
-
-MySQL Server
-
-Getting Started
-Clone the repository:
-
-bash
-Copy
-Edit
-git clone https://github.com/codingshuttle/anuj/prod-ready-features.git
-cd prod-ready-features
-Build and package the project:
-
-bash
-Copy
-Edit
-mvn clean install
-Run the application:
-
-bash
-Copy
-Edit
-java -jar target/prod-ready-features-0.0.1-SNAPSHOT.jar
-Access the application:
-
-Open a web browser and go to http://localhost:8080 (or the configured port).
-
-Configuration
-Configure database settings in src/main/resources/application.properties.
-
-Modify application settings in src/main/resources/application.yml.
-
-Usage
-Explain how to use the application, including any specific features or functionalities.
-
-Contributing
-Contributions are welcome! Follow these steps to contribute:
-
-Fork the repository.
-
-Create a new branch (git checkout -b feature/your-feature-name).
-
-Make your changes.
-
-Commit your changes (git commit -am 'Add some feature').
-
-Push to the branch (git push origin feature/your-feature-name).
-
-Create a new Pull Request.
-
+<p align="center">Built by <a href="https://github.com/Nayeemshaik29"><b>Shaik Nayeem Basha</b></a> · <a href="https://nayeem-shaik.vercel.app">Portfolio</a></p>
