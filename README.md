@@ -1,49 +1,88 @@
-# Production-Ready Features in Spring Boot 🏭
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg">
+    <img src=".github/assets/banner-dark.svg" width="100%" alt="Production-Ready Spring Boot: a terminal calls the health endpoint and reads status UP.">
+  </picture>
+</p>
 
-<p align="center"><img src="docs/banner.svg" width="100%" alt="Production-Ready Spring Boot banner"/></p>
+A Spring Boot service that adds the pieces a demo usually skips: audit fields and revision history, one error format, API documentation, file logging and a typed client for another service.
 
-> A hands-on Spring Boot project showing what separates a demo from a **production-ready service**: auditing, global error handling, API docs, monitoring, logging and typed HTTP clients.
+![Java](https://img.shields.io/badge/Java-22-1D2B3A?logo=openjdk&logoColor=FF8A80)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.1-1D2B3A?logo=springboot&logoColor=FF8A80)
+![MySQL](https://img.shields.io/badge/MySQL-1D2B3A?logo=mysql&logoColor=8CE0C8)
+![Hibernate Envers](https://img.shields.io/badge/Hibernate-Envers-1D2B3A?logo=hibernate&logoColor=8CE0C8)
 
-![Java](https://img.shields.io/badge/Java-22-orange?logo=openjdk)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.1-6DB33F?logo=springboot)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white)
-![Maven](https://img.shields.io/badge/Maven-C71A36?logo=apachemaven&logoColor=white)
+## What is in it
 
-## ✅ Features covered
-
-| Feature | Where |
+| Feature | How it is done |
 |---|---|
-| **Layered CRUD** (controller, service, repository, DTO via ModelMapper) | `controllers/`, `services/`, `repositories/`, `dto/` |
-| **Global exception handling** with a uniform `ApiResponse` / `ApiError` envelope | `advice/` |
-| **JPA auditing** (`createdBy`, `createdAt`, ...) through `AuditorAware` | `auth/AuditorAwareImpl`, `entities/AuditableEntity` |
-| **Entity history** with Hibernate Envers revisions | `controllers/AuditController` |
-| **Actuator** health and metrics endpoints | `spring-boot-starter-actuator` |
-| **OpenAPI / Swagger UI** documentation | springdoc-openapi |
-| **Structured logging** with Logback profiles | `logback-spring.xml` |
-| **Declarative HTTP client** to an external service | `clients/EmployeeClient` |
+| Audit fields | `AuditableEntity` adds `createdDate`, `updatedDate`, `createdBy` and `updatedBy`; `AuditorAwareImpl` supplies the user name (a fixed value in this demo) |
+| Revision history | Hibernate Envers (`@Audited`) keeps every version of a post; `GET /audit/posts/{postId}` returns them |
+| One error format | `GlobalExceptionHandler` turns `ResourceNotFoundException` into an `ApiError`, and `ApiResponse` wraps normal results |
+| API docs | springdoc OpenAPI (Swagger UI) |
+| Health checks | Spring Boot Actuator (`/actuator/health`) |
+| Logging | `logback-spring.xml` writes to the console and to daily rolling files in `logs/` |
+| Calling another service | `EmployeeClient` uses a `RestClient` against `employeeService.base.url` |
+| DTO mapping | ModelMapper |
 
-## 🏗️ Request flow
+## Request flow
 
 ```mermaid
 flowchart LR
-    C["Client"] --> CT["PostController"]
-    CT --> S["PostService"]
+    C["Client"] --> PC["PostController<br/>/posts"]
+    C --> AC["AuditController<br/>/audit/posts/{id}"]
+    PC --> S["PostService"]
     S --> R["PostRepository<br/>Spring Data JPA"]
-    R --- DB[("MySQL<br/>+ Envers audit tables")]
-    S --> EC["EmployeeClient<br/>RestClient"]
-    CT -. errors .-> GH["GlobalExceptionHandler<br/>ApiResponse / ApiError"]
-    A["Actuator + Swagger UI"] -.-> CT
+    R --- DB[("MySQL<br/>post tables + Envers history")]
+    AC -->|AuditReader| DB
+    S -.-> EC["EmployeeClient<br/>RestClient"]
+    PC -. errors .-> GH["GlobalExceptionHandler"]
 ```
 
-## 🚀 Run
+## Endpoints
+
+| Method | Path |
+|---|---|
+| GET | `/posts`, `/posts/{postId}` |
+| POST | `/posts` |
+| PUT | `/posts/{postId}` |
+| GET | `/audit/posts/{postId}` |
+
+## Run it
+
+You need JDK 22 and MySQL. The service runs on port 9000.
 
 ```bash
-# configure MySQL credentials in src/main/resources/application.properties
+mysql -u root -p -e 'CREATE DATABASE prod_ready_features'
+# set spring.datasource.username/password in src/main/resources/application.properties
+# also add: employeeService.base.url=http://localhost:8080/api/v1   (the URL of an employee service)
 ./mvnw spring-boot:run
 ```
 
-Swagger UI: `http://localhost:8080/swagger-ui.html` · Health: `http://localhost:8080/actuator/health`
+The `employeeService.base.url` property is required because `RestClientConfig` reads it with `@Value` and `application.properties` does not define it. The value above is only an example. Swagger UI is served by springdoc, normally at `/swagger-ui/index.html`.
 
----
+## Things to know
 
-<p align="center">Built by <a href="https://github.com/Nayeemshaik29"><b>Shaik Nayeem Basha</b></a> · <a href="https://nayeem-shaik.vercel.app">Portfolio</a></p>
+- `application.properties` holds the database password as a literal. Use an environment variable and change it if it is in use anywhere.
+- The root log level in `logback-spring.xml` is `debug`.
+
+## Project structure
+
+```
+src/main/java/com/codingshuttle/anuj/prod_ready_features/prod_ready_features/
+├── controllers/   PostController, AuditController
+├── services/      PostService
+├── repositories/  PostRepository
+├── entities/      PostEntity, AuditableEntity
+├── advice/        GlobalExceptionHandler, ApiError, ApiResponse
+├── clients/       EmployeeClient and its RestClient implementation
+├── config/        AppConfig, RestClientConfig
+└── auth/          AuditorAwareImpl
+src/main/resources/  application.properties, logback-spring.xml
+```
+
+## Author
+
+**Shaik Nayeem Basha**, Associate Software Engineer.
+[GitHub](https://github.com/Nayeemshaik29) · [LinkedIn](https://www.linkedin.com/in/Nayeemshaik29)
